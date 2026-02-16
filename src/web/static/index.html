@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallpaper Scraper</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <h1>Wallpaper <span>Scraper</span></h1>
+        <div class="header-status">
+            <span><span class="status-dot" id="dot-browser"></span>Browser</span>
+            <span><span class="status-dot" id="dot-ai"></span>AI</span>
+            <span><span class="status-dot" id="dot-baserow"></span>Baserow</span>
+        </div>
+    </header>
+
+    <!-- Tab bar -->
+    <nav class="tab-bar">
+        <button class="tab-btn active" data-tab="scrape">Scrape</button>
+        <button class="tab-btn" data-tab="jobs">Jobs</button>
+        <button class="tab-btn" data-tab="settings">Settings</button>
+        <button class="tab-btn" data-tab="baserow">Baserow</button>
+        <button class="tab-btn" data-tab="stats">Stats</button>
+    </nav>
+
+    <!-- Tab 1: Scrape -->
+    <div class="tab-content active" id="tab-scrape">
+        <div id="baserow-warning" class="warning-banner" style="display: none;">
+            <span>Baserow is not configured.</span>
+            <a onclick="switchTab('baserow')">Set up Baserow connection</a>
+        </div>
+
+        <div class="card">
+            <h2>Scrape Wallpapers</h2>
+            <div class="form-group">
+                <label for="scrape-urls">URLs (one per line)</label>
+                <textarea id="scrape-urls" placeholder="https://wallhaven.cc/search?q=landscape&#10;https://unsplash.com/s/photos/wallpaper"></textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="scrape-max-pages">Max pages per site</label>
+                    <input type="number" id="scrape-max-pages" value="50" min="1" max="200">
+                </div>
+                <div class="form-group">
+                    <label for="scrape-min-width">Min width (px)</label>
+                    <input type="number" id="scrape-min-width" value="1920" min="100">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Aspect Ratios</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-label"><input type="checkbox" value="16:9" checked> 16:9</label>
+                    <label class="checkbox-label"><input type="checkbox" value="9:16" checked> 9:16</label>
+                    <label class="checkbox-label"><input type="checkbox" value="21:9" checked> 21:9</label>
+                    <label class="checkbox-label"><input type="checkbox" value="4:3" checked> 4:3</label>
+                    <label class="checkbox-label"><input type="checkbox" value="3:2" checked> 3:2</label>
+                    <label class="checkbox-label"><input type="checkbox" value="1:1" checked> 1:1</label>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="btn-scrape" onclick="startScrape()">
+                Start Scraping
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>Recent Jobs</h2>
+            <div id="recent-jobs">
+                <div class="loading-overlay">No jobs yet</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 2: Jobs -->
+    <div class="tab-content" id="tab-jobs">
+        <div class="card">
+            <h2>Job History</h2>
+            <div class="job-filters">
+                <button class="filter-btn active" data-filter="all" onclick="filterJobs('all', this)">All</button>
+                <button class="filter-btn" data-filter="running" onclick="filterJobs('running', this)">Running</button>
+                <button class="filter-btn" data-filter="completed" onclick="filterJobs('completed', this)">Completed</button>
+                <button class="filter-btn" data-filter="failed" onclick="filterJobs('failed', this)">Failed</button>
+            </div>
+            <div id="all-jobs">
+                <div class="loading-overlay">Loading jobs...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 3: Settings -->
+    <div class="tab-content" id="tab-settings">
+        <div class="card">
+            <h2>Resolution</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="set-min-width">Minimum Width</label>
+                    <input type="number" id="set-min-width" value="1920" min="100">
+                </div>
+                <div class="form-group">
+                    <label for="set-min-height">Minimum Height</label>
+                    <input type="number" id="set-min-height" value="1080" min="100">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Target Aspect Ratios</label>
+                <div class="checkbox-group" id="set-ratios">
+                    <label class="checkbox-label"><input type="checkbox" value="16:9" checked> 16:9</label>
+                    <label class="checkbox-label"><input type="checkbox" value="9:16" checked> 9:16</label>
+                    <label class="checkbox-label"><input type="checkbox" value="21:9" checked> 21:9</label>
+                    <label class="checkbox-label"><input type="checkbox" value="4:3" checked> 4:3</label>
+                    <label class="checkbox-label"><input type="checkbox" value="3:2" checked> 3:2</label>
+                    <label class="checkbox-label"><input type="checkbox" value="1:1" checked> 1:1</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Scraping</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="set-delay">Request Delay (seconds)</label>
+                    <input type="number" id="set-delay" value="2" min="0" max="30" step="0.5">
+                </div>
+                <div class="form-group">
+                    <label for="set-max-pages">Max Pages Per Site</label>
+                    <input type="number" id="set-max-pages" value="50" min="1" max="500">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="set-concurrent">Concurrent Downloads</label>
+                    <input type="number" id="set-concurrent" value="3" min="1" max="10">
+                </div>
+                <div class="form-group">
+                    <label for="set-timeout">Page Load Timeout (seconds)</label>
+                    <input type="number" id="set-timeout" value="30" min="5" max="120">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>JPEG Compression</h2>
+            <div class="form-group">
+                <label>Quality</label>
+                <div class="range-group">
+                    <input type="range" id="set-quality" min="1" max="100" value="85"
+                           oninput="document.getElementById('quality-value').textContent = this.value">
+                    <span class="range-value" id="quality-value">85</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Deduplication</h2>
+            <div class="form-group">
+                <div class="toggle-wrapper">
+                    <label class="toggle">
+                        <input type="checkbox" id="set-dedup-enabled" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span>Enable deduplication</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="set-hamming">Hamming Distance Threshold</label>
+                <input type="number" id="set-hamming" value="8" min="0" max="64">
+            </div>
+            <div class="form-group">
+                <div class="toggle-wrapper">
+                    <label class="toggle">
+                        <input type="checkbox" id="set-dedup-baserow" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span>Check Baserow for duplicates</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        <span id="settings-saved" style="margin-left: 1rem; color: var(--success); display: none;">Saved!</span>
+    </div>
+
+    <!-- Tab 4: Baserow -->
+    <div class="tab-content" id="tab-baserow">
+        <div class="card" id="baserow-setup-prompt" style="display: none;">
+            <h2>Welcome! Let's set up Baserow</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+                Enter your Baserow connection details below to start scraping wallpapers.
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>Baserow Connection</h2>
+            <div class="form-group">
+                <label for="br-url">Baserow URL</label>
+                <input type="url" id="br-url" placeholder="https://baserow.jymedia.cc">
+            </div>
+            <div class="form-group">
+                <label for="br-token">API Token</label>
+                <div class="password-wrapper">
+                    <input type="password" id="br-token" placeholder="Your Baserow API token">
+                    <button class="password-toggle" onclick="toggleTokenVisibility()">Show</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="br-table">Table ID</label>
+                <input type="number" id="br-table" value="810">
+            </div>
+
+            <div style="display: flex; gap: 0.8rem; margin-top: 1rem;">
+                <button class="btn btn-secondary" onclick="testBaserow()">Test Connection</button>
+                <button class="btn btn-primary" onclick="saveBaserow()">Save Connection</button>
+            </div>
+
+            <div id="baserow-result" style="margin-top: 0.5rem;"></div>
+
+            <p class="info-note">Token stored locally at /app/data/config/config.json</p>
+        </div>
+    </div>
+
+    <!-- Tab 5: Stats -->
+    <div class="tab-content" id="tab-stats">
+        <div class="card">
+            <h2>Overview</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-scraped">0</div>
+                    <div class="stat-label">Discovered</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-uploaded">0</div>
+                    <div class="stat-label">Uploaded</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-dupes">0</div>
+                    <div class="stat-label">Duplicates</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-errors">0</div>
+                    <div class="stat-label">Errors</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>System</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" style="font-size: 1rem;" id="stat-ai-model">BLIP-base</div>
+                    <div class="stat-label">AI Model</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-browser-status">--</div>
+                    <div class="stat-label">Browser</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-ai-status">--</div>
+                    <div class="stat-label">AI Model</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-uptime">--</div>
+                    <div class="stat-label">Uptime</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
